@@ -18,7 +18,7 @@ const CreateChannelForm = () => {
     const { control, formState: { errors }, setValue, watch } = useFormContext<ChannelCreationForm>()
 
     const handleNameChange = useCallback((text: string) => {
-        setValue('channel_name', text?.toLowerCase().replace(' ', '-'))
+        setValue('channel_name', text)
     }, [setValue])
 
     const channelType = watch('type')
@@ -78,8 +78,8 @@ const CreateChannelForm = () => {
                             },
                             pattern: {
                                 // no special characters allowed, cannot start with a space
-                                value: /^[a-zA-Z0-9][a-zA-Z0-9-]*$/,
-                                message: "Channel name can only contain letters, numbers and hyphens.",
+                                value: /^[a-zA-Z0-9][a-zA-Z0-9 -]*$/,
+                                message: "Channel name can only contain letters, numbers, spaces and hyphens.",
                             },
                         }}
                         render={({ field: { onBlur, value }, fieldState: { error } }) => (

@@ -134,7 +134,7 @@ const CreateChannelContent = ({ isOpen, setIsOpen }: { setIsOpen: (v: boolean) =
     }
 
     const handleNameChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-        setValue('channel_name', event.target.value?.toLowerCase().replace(' ', '-'))
+        setValue('channel_name', event.target.value)
     }, [setValue])
 
     const { channelIcon, header, helperText } = useMemo(() => {
@@ -197,8 +197,8 @@ const CreateChannelContent = ({ isOpen, setIsOpen }: { setIsOpen: (v: boolean) =
                                 pattern: {
                                     // no special characters allowed
                                     // cannot start with a space
-                                    value: /^[a-zA-Z0-9][a-zA-Z0-9-]*$/,
-                                    message: __("Channel name can only contain letters, numbers and hyphens.")
+                                    value: /^[a-zA-Z0-9][a-zA-Z0-9 -]*$/,
+                                    message: __("Channel name can only contain letters, numbers, spaces and hyphens.")
                                 }
                             }}
                             render={({ field, fieldState: { error } }) => (
