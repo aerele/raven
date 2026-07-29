@@ -6,10 +6,12 @@ import { ChannelItemElement } from '@/components/feature/channels/ChannelList'
 import useCurrentRavenUser from '@/hooks/useCurrentRavenUser'
 import { __ } from '@/utils/translations'
 import { useParams } from 'react-router-dom'
+import { DirectMessageItemElement } from '@/components/feature/direct-messages/DirectMessageList'
+import { DMChannelListItem, ChannelListItem } from '@/utils/channel/ChannelListProvider'
 
 const PinnedChannels = ({ unread_count }: { unread_count?: UnreadCountData }) => {
 
-    const { channels } = useContext(ChannelListContext) as ChannelListContextType
+    const { channels, dm_channels } = useContext(ChannelListContext) as ChannelListContextType
 
     const { workspaceID } = useParams()
 
@@ -19,7 +21,11 @@ const PinnedChannels = ({ unread_count }: { unread_count?: UnreadCountData }) =>
         if (myProfile) {
             const pinnedChannelIDs = myProfile.pinned_channels?.map(pin => pin.channel_id)
 
-            return channels.filter(channel => pinnedChannelIDs?.includes(channel.name) && channel.is_archived === 0 && channel.workspace === workspaceID)
+            // combine group channels and DMs, then keep only pinned + not archived + 0 unread
+            const all = [...channels, ...dm_channels] as (ChannelListItem | DMChannelListItem)[]
+            
+            return all 
+                .filter(channel => pinnedChannelIDs?.includes(channel.name) && channel.is_archived === 0)
                 .map(channel => {
                     const count = unread_count?.find((unread) => unread.name === channel.name)?.unread_count || 0
                     return {
@@ -27,12 +33,11 @@ const PinnedChannels = ({ unread_count }: { unread_count?: UnreadCountData }) =>
                         unread_count: count
                     }
                 })
-                .filter(channel => channel.unread_count === 0)  // Exclude channels with unread messages
         } else {
             return []
         }
-    }, [channels, myProfile, unread_count, workspaceID])
-
+    }, [channels, dm_channels, myProfile, unread_count])
+    
     if (pinnedChannels.length === 0) {
         return null
     }
@@ -46,9 +51,15 @@ const PinnedChannels = ({ unread_count }: { unread_count?: UnreadCountData }) =>
                 </SidebarGroupItem>
                 <SidebarGroup>
                     <SidebarGroupList>
-                        {pinnedChannels.map((channel) => <ChannelItemElement
-                            channel={channel}
-                            key={channel.name} />)}
+                        {pinnedChannels.map((channel) => 
+                            channel.is_direct_message ? (
+                                <DirectMessageItemElement channel={channel} key={channel.name} />
+                            ) : (
+                                <ChannelItemElement
+                                channel={channel}
+                                key={channel.name} />
+                            )
+                        )}
                     </SidebarGroupList>
                 </SidebarGroup>
             </SidebarGroup>

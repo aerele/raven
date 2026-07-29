@@ -1,4 +1,4 @@
-import { useFrappePostCall } from "frappe-react-sdk"
+import { useFrappePostCall, FrappeConfig, FrappeContext } from "frappe-react-sdk"
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { SidebarGroup, SidebarGroupItem, SidebarGroupLabel, SidebarGroupList, SidebarIcon, SidebarButtonItem } from "../../layout/Sidebar/SidebarComp"
@@ -7,7 +7,7 @@ import { UserContext } from "../../../utils/auth/UserProvider"
 import { useGetUser } from "@/hooks/useGetUser"
 import { useIsUserActive } from "@/hooks/useIsUserActive"
 import { ChannelListContext, ChannelListContextType } from "../../../utils/channel/ChannelListProvider"
-import { Flex, Text } from "@radix-ui/themes"
+import { Flex, Text, ContextMenu } from "@radix-ui/themes"
 import { UserAvatar } from "@/components/common/UserAvatar"
 import { toast } from "sonner"
 import { getErrorMessage } from "@/components/layout/AlertBanner/ErrorBanner"
@@ -16,6 +16,9 @@ import { UserFields, UserListContext } from "@/utils/users/UserListProvider"
 import { replaceCurrentUserFromDMChannelName } from "@/utils/operations"
 import { __ } from "@/utils/translations"
 import { DMChannelWithUnreadCount } from "@/components/layout/Sidebar/useGetChannelUnreadCounts"
+import useCurrentRavenUser from "@/hooks/useCurrentRavenUser"
+import { RavenUser } from "@/types/Raven/RavenUser"
+import { RiPushpinLine, RiUnpinLine } from "react-icons/ri"
 
 interface DirectMessageListProps {
     dm_channels: DMChannelWithUnreadCount[]
@@ -61,8 +64,11 @@ export const DirectMessageList = ({ dm_channels }: DirectMessageListProps) => {
 }
 
 const DirectMessageItemList = ({ dm_channels }: DirectMessageListProps) => {
+    const { myProfile } = useCurrentRavenUser()
+    const pinnedChannelIDs = myProfile?.pinned_channels?.map(pin => pin.channel_id)
+    const filteredDMs = dm_channels.filter(dm => !pinnedChannelIDs?.includes(dm.name))
     return <>
-        {dm_channels.map((channel: DMChannelWithUnreadCount) => (
+        {filteredDMs.map((channel: DMChannelWithUnreadCount) => (
             <DirectMessageItem
                 key={channel.name}
                 dm_channel={channel}
@@ -90,29 +96,80 @@ export const DirectMessageItemElement = ({ channel }: { channel: DMChannelWithUn
         return null
     }
 
-    return <SidebarItem to={channel.name} className={'py-0.5 px-2'}>
-        <SidebarIcon>
-            <UserAvatar src={userData?.user_image}
-                alt={userData?.full_name}
-                isBot={userData?.type === 'Bot'}
-                isActive={isActive}
-                size={{
-                    initial: '2',
-                    md: '1'
-                }}
-                availabilityStatus={userData?.availability_status}
-            />
-        </SidebarIcon>
-        <Flex justify='between' width='100%'>
-            <Text size={{
-                initial: '3',
-                md: '2'
-            }} className="text-ellipsis line-clamp-1" weight={showUnread ? 'bold' : 'medium'}>
-                {channel.peer_user_id !== currentUser ? userData?.full_name ?? channel.peer_user_id ?? replaceCurrentUserFromDMChannelName(channel.channel_name, currentUser) : `${userData?.full_name} (You)`}
-            </Text>
-            {showUnread ? <SidebarBadge>{channel.unread_count}</SidebarBadge> : null}
-        </Flex>
-    </SidebarItem>
+    return (
+        <ContextMenu.Root>
+            <ContextMenu.Trigger>
+                <SidebarItem to={channel.name} className={'py-0.5 px-2'}>
+                    <SidebarIcon>
+                        <UserAvatar src={userData?.user_image}
+                            alt={userData?.full_name}
+                            isBot={userData?.type === 'Bot'}
+                            isActive={isActive}
+                            size={{
+                                initial: '2',
+                                md: '1'
+                            }}
+                            availabilityStatus={userData?.availability_status}
+                        />
+                    </SidebarIcon>
+                    <Flex justify='between' width='100%'>
+                        <Text size={{
+                            initial: '3',
+                            md: '2'
+                        }} className="text-ellipsis line-clamp-1" weight={showUnread ? 'bold' : 'medium'}>
+                            {channel.peer_user_id !== currentUser ? userData?.full_name ?? channel.peer_user_id ?? replaceCurrentUserFromDMChannelName(channel.channel_name, currentUser) : `${userData?.full_name} (You)`}
+                        </Text>
+                        {showUnread ? <SidebarBadge>{channel.unread_count}</SidebarBadge> : null}
+                    </Flex>
+                </SidebarItem>
+            </ContextMenu.Trigger>
+            <ContextMenu.Content>
+                <PinButton channelID={channel.name} />
+            </ContextMenu.Content>
+        </ContextMenu.Root>   
+    )
+}
+
+const PinButton = ({ channelID }: { channelID: string }) => {
+
+    const { myProfile, mutate } = useCurrentRavenUser()
+
+    const isPinned = useMemo(() => {
+        if (myProfile) {
+            return myProfile.pinned_channels?.map(pin => pin.channel_id).includes(channelID)
+        } else {
+            return false
+        }
+    }, [channelID, myProfile])
+
+    const { call } = useContext(FrappeContext) as FrappeConfig
+
+    const onClick: React.MouseEventHandler<HTMLDivElement> = (e) => {
+        call.post('raven.api.raven_channel.toggle_pinned_channel', {
+            channel_id: channelID
+        }).then((res: { message: RavenUser }) => {
+            if (res.message) {
+                mutate({ message: res.message }, { revalidate: false })
+            }
+        })
+    }
+
+    if (isPinned) {
+        return <ContextMenu.Item
+            onClick={onClick}
+            className='flex justify-start gap-2 min-w-24'
+        >
+            <RiUnpinLine size='18' />
+            {__("Remove Pin")}
+        </ContextMenu.Item>
+    }
+    return <ContextMenu.Item
+        onClick={onClick}
+        className='flex justify-start gap-2 min-w-24'
+    >
+        <RiPushpinLine size='18' />
+        {__("Pin")}
+    </ContextMenu.Item>
 }
 
 const ExtraUsersItemList = () => {
