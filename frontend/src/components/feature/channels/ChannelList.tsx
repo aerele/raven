@@ -8,14 +8,14 @@ import { useParams, useSearchParams } from "react-router-dom"
 import { useStickyState } from "@/hooks/useStickyState"
 import useCurrentRavenUser from "@/hooks/useCurrentRavenUser"
 import { RiPushpinLine, RiUnpinLine } from "react-icons/ri"
-import { FrappeConfig, FrappeContext } from "frappe-react-sdk"
+import { FrappeConfig, FrappeContext, useSWRConfig } from "frappe-react-sdk"
 import { RavenUser } from "@/types/Raven/RavenUser"
 import { __ } from "@/utils/translations"
 import { ChannelWithUnreadCount } from "@/components/layout/Sidebar/useGetChannelUnreadCounts"
 import { useAtom } from "jotai"
 import { showOnlyMyChannelsAtom } from "@/components/layout/Sidebar/SidebarBody"
 import clsx from "clsx"
-import { BiDotsVerticalRounded } from "react-icons/bi"
+import { BiDotsVerticalRounded, BiBell, BiBellOff } from "react-icons/bi"
 
 interface ChannelListProps {
     channels: ChannelWithUnreadCount[]
@@ -98,17 +98,21 @@ export const ChannelItemElement = ({ channel }: { channel: ChannelWithUnreadCoun
                 data-[state=open]:bg-gray-3
                 `}>
                     <ChannelIcon type={channel.type} size='18' />
-                    <Flex justify='between' align={'center'} width='100%'>
+                    <Flex justify='between' align={'center'} width='100%' gap='2'>
                         <Text size={{
                             initial: '3',
                             md: '2'
                         }} className="text-ellipsis line-clamp-1" as='span' weight={showUnread ? 'bold' : 'medium'}>{channel.channel_name}</Text>
-                        {showUnread ? <SidebarBadge>{channel.unread_count}</SidebarBadge> : null}
+                        <Flex align='center' gap='2'>
+                            {channel.allow_notifications === 0 && <BiBellOff size='14' className='text-gray-10' />}
+                            {showUnread ? <SidebarBadge>{channel.unread_count}</SidebarBadge> : null}
+                        </Flex>
                     </Flex>
                 </SidebarItem>
             </ContextMenu.Trigger>
             <ContextMenu.Content>
                 <PinButton channelID={channel.name} />
+                <MuteButton channel={channel} />
                 {/* <ContextMenu.Item>
                     Mute
                 </ContextMenu.Item>
@@ -162,6 +166,43 @@ const PinButton = ({ channelID }: { channelID: string }) => {
         {__("Pin")}
     </ContextMenu.Item>
 
+}
+
+const MuteButton = ({ channel }: { channel: ChannelWithUnreadCount }) => {
+    const { mutate } = useSWRConfig()
+    const { call } = useContext(FrappeContext) as FrappeConfig
+
+    const isMuted = channel.allow_notifications === 0
+
+    const onClick: React.MouseEventHandler<HTMLDivElement> = (e) => {
+        call.post('raven.api.notification.toggle_push_notification_for_channel', {
+            member: channel.member_id,
+            allow_notifications: isMuted ? 1 : 0
+        }).then(() => {
+            mutate('channel_list', (data: any) => {
+                if (!data?.message) return data
+                return {
+                    message: {
+                        ...data.message,
+                        channels: data.message.channels.map((c: any) =>
+                            c.name === channel.name ? { ...c, allow_notifications: isMuted ? 1 : 0 } : c
+                        )
+                    }
+                }
+            }, { revalidate: false })
+        })
+    }
+
+    if (isMuted) {
+        return <ContextMenu.Item onClick={onClick} className='flex justify-start gap-2 min-w-24'>
+            <BiBell size='18' />
+            {__("Unmute Notifications")}
+        </ContextMenu.Item>
+    }
+    return <ContextMenu.Item onClick={onClick} className='flex justify-start gap-2 min-w-24'>
+        <BiBellOff size='18' />
+        {__("Mute Notifications")}
+    </ContextMenu.Item>
 }
 
 const ChannelListActions = () => {

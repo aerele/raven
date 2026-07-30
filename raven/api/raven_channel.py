@@ -65,6 +65,7 @@ def get_channel_list(hide_archived: bool = False):
 			channel.pinned_messages_string,
 			channel.workspace,
 			channel_member.name.as_("member_id"),
+			channel_member.allow_notifications.as_("allow_notifications"),
 		)
 		.left_join(channel_member)
 		.on(
