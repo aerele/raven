@@ -23,7 +23,7 @@ def track_visit(channel_id: str):
 	Track the last visit of the user to the channel.
 	This is usually called when the user exits the channel (unmounts the component) after loading the latest messages in it.
 	"""
-	track_channel_visit(channel_id=channel_id, commit=True)
+	track_channel_visit(channel_id=channel_id, commit=True, publish_event_for_user=True)
 	return True
 
 
