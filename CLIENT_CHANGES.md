@@ -118,3 +118,45 @@ The pin button was simply never added to the DM list in the UI.
   - Removed the `unread_count===0` filter (WhatsApp-style always-on-top).
 
 **Deploy steps:** `yarn build` in `frontend/` if serving the production bundle.
+
+---
+
+## Task 3 — Read state sync across devices (web ↔ app)
+
+**Requirement:** "If we read message in web, it is not getting updated in the APP,
+it is taking time to load / update."
+**Status:** Fix committed (PR pending review). Not yet tested end-to-end locally
+(socket/realtime environment issue deferred).
+
+### What changed
+When a user reads a channel on web, the unread badge now clears on all their
+other devices (mobile app) instantly instead of only on manual refresh.
+
+### Why was it broken before?
+The capability already existed in Raven's core - `track_channel_visit()` already
+has a `publish_event_for_user` flag that broadcasts the
+`raven:unread_channel_count_updated` realtime event. But the `track_visit` API
+(the endpoint the apps call when you read a channel) never passed
+`publish_event_for_user=True`, so the event was never published on read. The
+fix was applied elsewhere (chat_stream scroll-to-bottom) but missing on this
+endpoint. Both web and mobile already listen for the event - they just never
+received it on the read action.
+
+### Important notes for the client
+- This is a **bug fix**, not a new feature - the sync should have worked.
+- **Not yet verified end-to-end locally** due to a local socket/realtime setup
+  issue. The fix is proven by code analysis. Will be verified once realtime is
+  working in the dev environment.
+
+### How to test
+1. Log in as the same user on web AND mobile.
+2. Have another user send you a message -> unread badge shows on both.
+3. Open the channel on web -> read it.
+4. Check mobile -> the badge should clear **instantly** (within ~1 second).
+
+### Technical details
+**Branch:** fix/read-sync-web-to-mobile
+**File:** raven/api/raven_channel_member.py (line 26)
+**Change:** `track_channel_visit(..., commit=True)` ->
+`track_channel_visit(..., commit=True, publish_event_for_user=True)`
+**Deploy:** `bench restart`
