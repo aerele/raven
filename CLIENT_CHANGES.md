@@ -121,6 +121,63 @@ The pin button was simply never added to the DM list in the UI.
 
 ---
 
+## Task 5 — Channel mute (quick toggle + indicator) — WEB ONLY
+
+**Requirement:** "Channel mute like whatsapp."
+**Status:** Web (channels) complete. DM mute + mobile deferred — see notes.
+
+### What changed
+You can now right-click a channel and quickly mute/unmute notifications
+from the context menu. A small bell-off icon appears next to muted
+channels. No need to dig into channel settings.
+
+### Why was this hidden before?
+The mute capability already existed in the backend (the allow_notifications
+field + the toggle API). It was just buried in the channel settings page.
+This exposes it as a quick action.
+
+### Important notes for the client (MUST READ)
+1. **Channels only for now.** Muting works for group channels.
+   Muting individual DMs is **not possible** yet — Raven's core
+   intentionally bypasses the mute setting for direct messages
+   (notification.py line 75: `if is_dm_or_dm_thread or allow_notifications == 1`).
+   Making DMs mute-able requires a deeper core change. Flagged for discussion.
+
+2. **Push notifications must be enabled.** The mute API throws an error
+   if the site has no push service configured. In Raven Settings, set
+   "Push Notification Service" to "Raven" (one-time admin config).
+   Without this, muting does not work.
+
+3. **No duration yet (WhatsApp-style "8 hours / 1 week").** This is
+   on/off only. Timed mute needs a new muted_until field + scheduler.
+   Deferred — can be enhanced later if required.
+
+4. **Cross-device sync not yet wired.** Muting on web does not instantly
+   reflect on mobile (no realtime event published on mute change yet).
+
+5. **Mobile app** — mute button not yet added. Deferred.
+
+### Known issues flagged for later
+- **FCM vapidKey error** when clicking "Enable Notifications" near the
+  logo — this is the half-built browser web push (frontend/src/firebase.ts).
+  Unrelated to mute. Needs a proper VAPID key + getToken config.
+
+### How to test (web)
+1. Raven Settings -> set "Push Notification Service" to "Raven" -> Save.
+2. Right-click a channel -> "Mute Notifications".
+3. A bell-off icon appears next to the channel name.
+4. Menu now shows "Unmute Notifications".
+5. Messages still arrive in the channel (only the push notification is muted).
+
+### Technical details
+**Branch:** feat/channel-mute-toggle-ui
+**Files changed (3):**
+- raven/api/raven_channel.py — added allow_notifications to get_channel_list SELECT
+- frontend/src/utils/channel/ChannelListProvider.tsx — added allow_notifications to type
+- frontend/src/components/feature/channels/ChannelList.tsx — MuteButton + indicator
+
+**Deploy:** `bench restart` (Python change) + `yarn build` in frontend/.
+**Prerequisite:** Raven Settings → Push Notification Service = "Raven".
 ## Task 3 — Read state sync across devices (web ↔ app)
 
 **Requirement:** "If we read message in web, it is not getting updated in the APP,
