@@ -270,3 +270,42 @@ just had no native config to back it up.
 - Added Android permissions array (CAMERA, RECORD_AUDIO, READ_MEDIA_*,
   READ/WRITE_EXTERNAL_STORAGE).
 - Added `expo-image-picker` to the plugins array.
+
+---
+
+## Task D (Mobile) — Last seen status on mobile app
+
+**Requirement:** "Last seen active status like '1 hour before'... show mobile or system."
+**Status:** Mobile complete & tested on device.
+
+### What changed
+The mobile DM header now shows the last-seen status below the peer's name:
+- Online right now → "Active now"
+- Offline → "last seen Xm ago" / "Xh ago" / date
+
+### Why was this missing before?
+Same as the web version (Task D) — Raven tracked presence only in Redis
+cache (no persisted timestamp). This mobile change reuses the backend
+last_seen field + API built for the web version.
+
+### Important notes for the client
+- **Requires the backend last_seen changes** (Task D web) to be deployed.
+- **Date format** currently shows absolute date for activity older than a
+  day (can be refined later).
+
+### How to test (on device)
+1. User A logs out (writes last_seen).
+2. User B opens the DM with User A on the mobile app.
+3. Header shows "Active now" (online) or "last seen X..." (offline).
+
+### Technical details
+**Branch:** feat/mobile-last-seen
+**Files changed:**
+- packages/types/common/UserFields.ts — add last_seen to shared type
+- apps/mobile/components/features/chat/ChatHeader/DMChannelHeader.tsx —
+  getLastSeenText helper + subtitle below peer name
+- apps/mobile/app.json — fix compileSdkVersion 34 → 35 (android build fix)
+- apps/mobile/android/gradle.properties — increase daemon memory + ignore
+  SDK XML version warning
+
+**Deploy:** Requires a mobile rebuild (app.json/gradle changes).
