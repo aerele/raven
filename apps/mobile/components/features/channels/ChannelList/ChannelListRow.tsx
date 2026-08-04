@@ -7,12 +7,13 @@ import { useColorScheme } from '@hooks/useColorScheme';
 import { ChannelListItem } from '@raven/types/common/ChannelListItem';
 import { Link } from 'expo-router';
 import { ChannelListContext, ChannelListContextType } from '@raven/lib/providers/ChannelListProvider';
-import { FrappeConfig, FrappeContext, useFrappePostCall } from 'frappe-react-sdk';
+import { FrappeConfig, FrappeContext, useFrappePostCall, useSWRConfig } from 'frappe-react-sdk';
 import { useContext, useMemo } from 'react';
 import { toast } from 'sonner-native';
 import useCurrentRavenUser from '@raven/lib/hooks/useCurrentRavenUser';
 import { RavenUser } from '@raven/types/Raven/RavenUser';
 import useSiteContext from '@hooks/useSiteContext';
+import BellOutlineIcon from 'assets/icons/BellOutlineIcon.svg'
 
 export function ChannelListRow({ channel }: { channel: ChannelListItem }) {
 
@@ -23,6 +24,7 @@ export function ChannelListRow({ channel }: { channel: ChannelListItem }) {
     // }
 
     const { onMoveToStarred, isStarred } = useMoveToStarred(channel)
+    const { onMuteChannel, isMuted } = useMuteChannel(channel)
 
     const siteInfo = useSiteContext()
     const siteID = siteInfo?.url
@@ -72,16 +74,17 @@ export function ChannelListRow({ channel }: { channel: ChannelListItem }) {
                     >
                         <ChannelIcon type={channel.type} fill={colors.icon} />
                         <Text className="ml-2 text-base">{channel.channel_name}</Text>
+                        {isMuted && <BellOutlineIcon height={14} width={14} fill={'gray'} />}
                     </Pressable>
                 </Link>
             </ContextMenu.Trigger>
 
             <ContextMenu.Content>
-                {/* <ContextMenu.Item key="mute" onSelect={handleMuteChannel}>
-                    <ContextMenu.ItemTitle>Mute channel</ContextMenu.ItemTitle>
+                <ContextMenu.Item key="mute" onSelect={onMuteChannel}>
+                    <ContextMenu.ItemTitle>{isMuted ? 'Unmute Notifications' : 'Mute Notifications'}</ContextMenu.ItemTitle>
                     <ContextMenu.ItemIcon
                         ios={{
-                            name: 'bell.slash',
+                            name: isMuted ? 'bell' : 'bell.slash',
                             pointSize: 14,
                             weight: 'semibold',
                             scale: 'medium',
@@ -99,7 +102,7 @@ export function ChannelListRow({ channel }: { channel: ChannelListItem }) {
                             ],
                         }}
                     />
-                </ContextMenu.Item> */}
+                </ContextMenu.Item>
 
                 <ContextMenu.Item key="star" onSelect={onMoveToStarred}>
                     <ContextMenu.ItemTitle>{isStarred ? 'Remove from starred' : 'Move to starred'}</ContextMenu.ItemTitle>
@@ -226,4 +229,35 @@ const useMoveToStarred = (channel: ChannelListItem) => {
     }
 
     return { onMoveToStarred, isStarred }
+}
+
+const useMuteChannel = (channel: ChannelListItem) => {
+
+    const { mutate: globalMutate } = useSWRConfig()
+
+    const { call } = useContext(FrappeContext) as FrappeConfig
+
+    const isMuted = channel.allow_notifications === 0
+
+    const onMuteChannel = async () => {
+        call.post('raven.api.notification.toggle_push_notification_for_channel', {
+            member: channel.member_id,
+            allow_notifications: isMuted ? 1 : 0  
+        }).then(() => {
+            toast.success(`${channel.channel_name} ${isMuted ? 'unmuted' : 'muted'}`)
+            globalMutate('channel_list', (data: any) => {
+                if (!data?.message) return data
+                return {
+                    message : {
+                        ...data.message,
+                        channels: data.message.channels.map((c: any) =>
+                            c.name === channel.name ? { ...c, allow_notifications: isMuted ? 1 : 0 } : c
+                        )
+                    }
+                }
+            }, { revalidate: false })
+        })
+    }
+
+    return { onMuteChannel, isMuted }
 }
