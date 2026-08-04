@@ -1,5 +1,6 @@
 import frappe
-
+from frappe.utils.caching import redis_cache
+from raven.api.raven_users import get_users
 
 def set_user_active():
 	# Set the user's session ID in the cache
@@ -11,6 +12,10 @@ def set_user_active():
 def set_user_inactive():
 	# Remove the user's session ID from the cache
 	frappe.cache().delete_key(f"raven_user_session_{frappe.session.user}")
+	# Persist the last-seen timestamp so other users can see when they were active
+	frappe.db.set_value("Raven User", {"user": frappe.session.user}, "last_seen", frappe.utils.now(), update_modified=False)
+	# Clear the cached user list so the new last_seen value is returned by get_users
+	get_users.clear_cache()
 
 
 @frappe.whitelist()

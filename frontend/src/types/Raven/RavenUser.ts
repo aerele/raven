@@ -31,6 +31,8 @@ export interface RavenUser{
 	pinned_channels?: RavenPinnedChannels[]
 	/**	Availability Status : Select	*/
 	availability_status?: "" | "Available" | "Away" | "Do not disturb" | "Invisible"
+	/** Last Seen : Data */
+	last_seen?: string
 	/**	Custom Status : Data	*/
 	custom_status?: string
 	/**	Chat Style : Select	*/
