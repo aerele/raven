@@ -4,7 +4,7 @@ import { useIsUserActive } from "@hooks/useIsUserActive"
 import useCurrentRavenUser from "@raven/lib/hooks/useCurrentRavenUser"
 import { useGetUser } from "@raven/lib/hooks/useGetUser"
 import { Link } from "expo-router"
-import { useMemo } from "react"
+import { useMemo, useContext } from "react"
 import { Pressable, View } from "react-native"
 import { Text } from "@components/nativewindui/Text"
 import { DMChannelWithUnreadCount } from "@raven/lib/hooks/useGetChannelUnreadCounts"
@@ -14,6 +14,10 @@ import timezone from 'dayjs/plugin/timezone'
 import advancedFormat from 'dayjs/plugin/advancedFormat'
 import relativeTime from 'dayjs/plugin/relativeTime';
 import UnreadCountBadge from "@components/common/Badge/UnreadCountBadge"
+import * as ContextMenu from 'zeego/context-menu'
+import { FrappeConfig, FrappeContext, useSWRConfig } from "frappe-react-sdk"
+import { toast } from "sonner-native"
+import BellOutlineIcon from '@assets/icons/BellOutlineIcon.svg'
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -45,60 +49,115 @@ const DMRow = ({ dm }: { dm: DMChannelWithUnreadCount }) => {
 
     const isUnread = dm.unread_count > 0
 
-    return (
-        <Link href={`../chat/${dm.name}`} asChild>
-            <Pressable
-                className='flex flex-row relative items-center gap-3 py-3 px-4 ios:active:bg-linkColor'
-                android_ripple={{ color: 'rgba(0,0,0,0.1)', borderless: false }}>
-                {({ pressed, hovered }) => <>
-                    <View
-                        style={{
-                            width: 7,
-                            height: 7,
-                            position: 'absolute',
-                            left: 6,
-                            top: 28,
-                            borderRadius: '100%',
-                            backgroundColor: isUnread ? colors.primary : 'transparent',
-                        }}
-                    />
-                    <UserAvatar
-                        src={user?.user_image}
-                        alt={user?.full_name ?? user?.name ?? dm.peer_user_id}
-                        isActive={isActive}
-                        isBot={user?.type === 'Bot'}
-                        availabilityStatus={user?.availability_status}
-                        avatarProps={{ className: 'h-10 w-10' }}
-                    />
-                    <View className='flex-1 flex-col overflow-hidden'>
-                        <View className='flex flex-row justify-between items-center'>
-                            <Text
-                                className={'text-base font-medium text-foreground'}>
-                                {user?.full_name ?? dm.peer_user_id} {myProfile?.name === dm.peer_user_id && '(You)'}
-                            </Text>
-                            {dm.last_message_timestamp ? (
-                                <LastMessageTimestamp
-                                    timestamp={dm.last_message_timestamp}
-                                    isUnread={isUnread}
-                                />
-                            ) : null}
-                        </View>
-                        <View className='flex flex-row items-center gap-1 justify-between'>
-                            <View
-                                style={{ maxHeight: 30, maxWidth: dm.unread_count > 0 ? '90%' : '100%', }}
-                                className='flex flex-row items-center gap-1'>
-                                {isSentByUser ? <Text className='text-sm text-muted-foreground' style={{ fontWeight: isUnread ? '500' : '400' }}>You:</Text> : null}
-                                <Text className='text-sm text-muted-foreground line-clamp-1'
-                                    style={{ fontWeight: isUnread ? '500' : '400' }}>{lastMessageContent}</Text>
-                            </View>
-                            {dm.unread_count && dm.unread_count > 0 ? <UnreadCountBadge count={dm.unread_count} prominent /> : null}
-                        </View>
-                    </View>
-                </>}
-            </Pressable>
-        </Link>
-    )
+    const { mutate: globalMutate } = useSWRConfig()
+    const { call } = useContext(FrappeContext) as FrappeConfig
 
+    // Pin
+    const isPinned = myProfile?.pinned_channels?.map(pin => pin.channel_id).includes(dm.name)
+    const onTogglePin = async () => {
+        call.post('raven.api.raven_channel.toggle_pinned_channel', {
+            channel_id: dm.name
+        }).then((res: any) => {
+            toast.success(`${user?.full_name ?? dm.name} ${isPinned ? 'removed from favorites' : 'added to favorites'}`)
+            if (res.message) {
+                // Note: useCurrentRavenUser mutate isn't imported here; fallback to global mutate of user list
+                globalMutate('raven.api.raven_users.get_current_raven_user')
+            }
+        })
+    }
+
+    // Mute
+    const isMuted = dm.allow_notifications === 0
+    const onToggleMute = async () => {
+        call.post('raven.api.notification.toggle_push_notification_for_channel', {
+            member: dm.member_id,
+            allow_notifications: isMuted ? 1 : 0
+        }).then(() => {
+            toast.success(`${user?.full_name ?? dm.name} ${isMuted ? 'unmuted' : 'muted'}`)
+            globalMutate('channel_list', (data: any) => {
+                if (!data?.message) return data
+                return {
+                    message: {
+                        ...data.message,
+                        dm_channels: data.message.dm_channels.map((c: any) =>
+                            c.name === dm.name ? { ...c, allow_notifications: isMuted ? 1 : 0 } : c
+                        )
+                    }
+                }
+            }, { revalidate: false })
+        })
+    }
+
+    return (
+        <ContextMenu.Root>
+            <ContextMenu.Trigger>
+                <Link href={`../chat/${dm.name}`} asChild>
+                    <Pressable
+                        onLongPress={() => { }}
+                        className='flex flex-row relative items-center gap-3 py-3 px-4 ios:active:bg-linkColor'
+                        android_ripple={{ color: 'rgba(0,0,0,0.1)', borderless: false }}>
+                        {({ pressed, hovered }) => (
+                            <>
+                                <View
+                                    style={{
+                                        width: 7,
+                                        height: 7,
+                                        position: 'absolute',
+                                        left: 6,
+                                        top: 28,
+                                        borderRadius: '100%',
+                                        backgroundColor: isUnread ? colors.primary : 'transparent',
+                                    }}
+                                />
+                                <UserAvatar
+                                    src={user?.user_image}
+                                    alt={user?.full_name ?? user?.name ?? dm.peer_user_id}
+                                    isActive={isActive}
+                                    isBot={user?.type === 'Bot'}
+                                    availabilityStatus={user?.availability_status}
+                                    avatarProps={{ className: 'h-10 w-10' }}
+                                />
+                                <View className='flex-1 flex-col overflow-hidden'>
+                                    <View className='flex flex-row justify-between items-center'>
+                                        <View className='flex flex-row items-center gap-1.5'>
+                                            <Text className={'text-base font-medium text-foreground'}>
+                                                {user?.full_name ?? dm.peer_user_id} {myProfile?.name === dm.peer_user_id && '(You)'}
+                                            </Text>
+                                            {isMuted && <BellOutlineIcon height={14} width={14} fill={'gray'} />}
+                                        </View>
+                                        {dm.last_message_timestamp ? (
+                                            <LastMessageTimestamp
+                                                timestamp={dm.last_message_timestamp}
+                                                isUnread={isUnread}
+                                            />
+                                        ) : null}
+                                    </View>
+                                    <View className='flex flex-row items-center gap-1 justify-between'>
+                                        <View
+                                            style={{ maxHeight: 30, maxWidth: dm.unread_count > 0 ? '90%' : '100%' }}
+                                            className='flex flex-row items-center gap-1'>
+                                            {isSentByUser ? <Text className='text-sm text-muted-foreground' style={{ fontWeight: isUnread ? '500' : '400' }}>You:</Text> : null}
+                                            <Text className='text-sm text-muted-foreground line-clamp-1'
+                                                style={{ fontWeight: isUnread ? '500' : '400' }}>{lastMessageContent}</Text>
+                                        </View>
+                                        {dm.unread_count && dm.unread_count > 0 ? <UnreadCountBadge count={dm.unread_count} prominent /> : null}
+                                    </View>
+                                </View>
+                            </>
+                        )}
+                    </Pressable>
+                </Link>
+            </ContextMenu.Trigger>
+            <ContextMenu.Content>
+                <ContextMenu.Item key="pin" onSelect={onTogglePin}>
+                    <ContextMenu.ItemTitle>{isPinned ? 'Remove from favorites' : 'Move to favorites'}</ContextMenu.ItemTitle>
+                </ContextMenu.Item>
+                <ContextMenu.Item key="mute" onSelect={onToggleMute}>
+                    <ContextMenu.ItemTitle>{isMuted ? 'Unmute Notifications' : 'Mute Notifications'}</ContextMenu.ItemTitle>
+                </ContextMenu.Item>
+            </ContextMenu.Content>
+        </ContextMenu.Root>
+    )
 }
 
 interface LastMessageTimestampProps {
