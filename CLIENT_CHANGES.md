@@ -221,3 +221,52 @@ This exposes it as a quick action.
 **Deploy:** `bench restart` (Python change) + `yarn build` in frontend/.
 **Prerequisite:** Raven Settings → Push Notification Service = "Raven".
 
+---
+
+## Task A — Mobile runtime permissions (camera, mic, gallery)
+
+**Requirement:** "Run time permission - we need to get."
+**Status:** Config done. On-device testing pending (mobile build).
+
+### What changed
+The mobile app now properly declares camera, microphone, and photo library
+permissions on both iOS and Android. When a user taps the camera, gallery,
+or voice recorder for the first time, the OS permission dialog will appear
+with a clear explanation of why the app needs access.
+
+### Why was this missing before?
+- The `expo-image-picker` plugin was not listed in `app.json`, so camera
+  and gallery could not request permissions on native builds.
+- iOS usage strings (e.g. `NSCameraUsageDescription`) were missing. iOS
+  **crashes** when a permission is triggered without these strings.
+- Android permissions were not explicitly declared in the config.
+
+The permission-request logic already existed in the code (CameraButton,
+ImagePickerButton, useVoiceRecorder) and handled denials gracefully — it
+just had no native config to back it up.
+
+### Important notes for the client
+- **Mobile only.** This does not affect the web app (browsers handle
+  permissions themselves).
+- **On-device testing pending.** This needs a real mobile build to verify
+  the permission dialogs appear. Config has been reviewed for correctness.
+- **Requires a rebuild.** These changes only take effect when the app is
+  rebuilt (`expo prebuild` / EAS build). Existing installed builds are not
+  affected until rebuilt.
+
+### How to test (on device, later)
+1. Build the app and install on a real device.
+2. Open a chat -> tap the camera icon -> the OS should ask for camera
+   permission with the message "Raven needs camera access to capture
+   photos and videos to share in chats."
+3. Repeat for gallery (photo picker) and voice recorder (microphone).
+
+### Technical details
+**Branch:** feat/mobile-runtime-permissions
+**File:** apps/mobile/app.json
+- Added `NSCameraUsageDescription`, `NSMicrophoneUsageDescription`,
+  `NSPhotoLibraryUsageDescription`, `NSPhotoLibraryAddUsageDescription`
+  to `ios.infoPlist`.
+- Added Android permissions array (CAMERA, RECORD_AUDIO, READ_MEDIA_*,
+  READ/WRITE_EXTERNAL_STORAGE).
+- Added `expo-image-picker` to the plugins array.
