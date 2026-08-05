@@ -12,6 +12,7 @@ export interface GetMessagesResponse {
         messages: Message[],
         has_old_messages: boolean
         has_new_messages: boolean
+        peer_last_visit: string
     }
 }
 
@@ -38,6 +39,8 @@ const useChatStream = (channelID: string, scrollRef: MutableRefObject<HTMLDivEle
     const selected_message = searchParams.get('message_id')
 
     const [highlightedMessage, setHighlightedMessage] = useState<string | null>(selected_message ? selected_message : null)
+
+    const [peerLastVisit, setPeerLastVisit] = useState<string | null>(null) 
 
     useEffect(() => {
         let timer: NodeJS.Timeout | null = null;
@@ -171,6 +174,18 @@ const useChatStream = (channelID: string, scrollRef: MutableRefObject<HTMLDivEle
             return cleanup
         }
     }, [channelID])
+
+    // Reset peerLastVisit when the channel changes (e.g: switching from DM to group channel)
+    useEffect(() => {
+        setPeerLastVisit(null)
+    }, [channelID])
+
+    // update peerLastVisit when we get new data from the backend
+    useEffect(() => {
+        if (data?.message?.peer_last_visit) {
+            setPeerLastVisit(data.message.peer_last_visit)
+        }
+    }, [data?.message?.peer_last_visit])
 
     /** If the user has already loaded all the latest messages and exits the channel, we update the timestamp of last visit  */
 
@@ -315,6 +330,13 @@ const useChatStream = (channelID: string, scrollRef: MutableRefObject<HTMLDivEle
         }, {
             revalidate: false,
         })
+    })
+
+    // Listen for read recipts (when the peer reads the mesages)
+    useFrappeEventListener('raven:unread_channel_count_updated', (event) => {
+        if (event.last_visit) {
+            setPeerLastVisit(event.last_visit)
+        }
     })
 
     // If a message has new reactions, update the message
@@ -604,7 +626,8 @@ const useChatStream = (channelID: string, scrollRef: MutableRefObject<HTMLDivEle
         loadOlderMessages,
         scrollToMessage,
         highlightedMessage,
-        goToLatestMessages
+        goToLatestMessages,
+        peerLastVisit
     }
 }
 

@@ -76,7 +76,7 @@ type Props = {
 
 const ChatStream = forwardRef(({ channelID, replyToMessage, showThreadButton = true, pinnedMessagesString, scrollRef, onModalClose, isChannelReadOnly = false }: Props, ref) => {
 
-    const { messages, hasOlderMessages, loadOlderMessages, goToLatestMessages, hasNewMessages, error, loadNewerMessages, isLoading, highlightedMessage, scrollToMessage } = useChatStream(channelID, scrollRef, pinnedMessagesString)
+    const { messages, hasOlderMessages, loadOlderMessages, goToLatestMessages, hasNewMessages, error, loadNewerMessages, isLoading, highlightedMessage, scrollToMessage, peerLastVisit } = useChatStream(channelID, scrollRef, pinnedMessagesString)
     const { setDeleteMessage, ...deleteProps } = useDeleteMessage(onModalClose)
 
     const { setEditMessage, ...editProps } = useEditMessage(onModalClose)
@@ -186,6 +186,7 @@ const ChatStream = forwardRef(({ channelID, replyToMessage, showThreadButton = t
                                     setDeleteMessage={setDeleteMessage}
                                     setReactionMessage={setReactionMessage}
                                     isChannelReadOnly={isChannelReadOnly}
+                                    peerLastVisit={peerLastVisit}
                                 />
                             </div>
                         </div>
