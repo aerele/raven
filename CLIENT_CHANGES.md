@@ -347,3 +347,38 @@ message, we reused the existing `last_visit` timestamp.
 - `raven/utils.py` — Include last_visit in realtime event
 - `frontend/src/.../useChatStream.ts` — Store and sync peerLastVisit state
 - `frontend/src/.../MessageItem.tsx` — Draw ticks (✓ / ✓✓) next to message
+
+---
+
+## Task E (Mobile) — Delivered & Read Receipts (DM)
+
+**Requirement:** "Delivered & read message not available."
+**Status:** Mobile complete & tested on device.
+
+### What changed
+Direct Messages on the mobile app now show WhatsApp-style read receipts.
+- **Single tick (✓):** Message sent/delivered.
+- **Double blue tick (✓✓):** Message read by the peer.
+
+### Why was this missing before?
+Same as web — Raven tracked read state per channel, not per message. This
+mobile change reuses the backend `peer_last_visit` field + realtime event
+built for the web version.
+
+### Important notes for the client
+- **Requires the backend changes** (from Task E Web) to be deployed.
+- **Only shows in DMs**, not group channels (for now).
+- Works in real-time — ticks flip instantly when the peer opens the chat.
+
+### How to test (on device)
+1. User A sends a DM to User B on mobile. User A sees a single tick (✓).
+2. User B opens the chat.
+3. User A's tick instantly turns to a blue double tick (✓✓).
+
+### Technical details
+**Branch:** feat/dm-read-receipts
+**Files changed:**
+- packages/types/common/ChatStream.ts — add peer_last_visit to shared type
+- apps/mobile/hooks/useChatStream.ts — capture peerLastVisit + realtime event
+- apps/mobile/components/features/chat-stream/ChatStream.tsx — pass prop via MessageContentRenderer
+- apps/mobile/components/features/chat-stream/MessageItem.tsx — render ticks (✓ / ✓✓)
