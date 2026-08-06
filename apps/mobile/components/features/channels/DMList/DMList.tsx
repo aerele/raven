@@ -1,5 +1,5 @@
 import { DMChannelListItem } from '@raven/types/common/ChannelListItem';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { View, Pressable, StyleSheet, TouchableOpacity } from 'react-native';
 import { Text } from '@components/nativewindui/Text';
 import { useColorScheme } from '@hooks/useColorScheme';
@@ -9,9 +9,19 @@ import { useGetUser } from '@raven/lib/hooks/useGetUser';
 import UserAvatar from '@components/layout/UserAvatar';
 import { Link } from 'expo-router';
 import { useIsUserActive } from '@hooks/useIsUserActive';
+import useCurrentRavenUser from '@raven/lib/hooks/useCurrentRavenUser';
+
 
 const DMList = ({ dms }: { dms: DMChannelListItem[] }) => {
-    return <DMListUI dms={dms} />
+    
+    const { myProfile } = useCurrentRavenUser()
+    const pinnedChannelIDs = myProfile?.pinned_channels?.map(pin => pin.channel_id)
+
+    const filterDMs = useMemo(() => {
+        return dms.filter(dm => !pinnedChannelIDs?.includes(dm.name))
+    }, [dms, pinnedChannelIDs])
+
+    return <DMListUI dms={filterDMs} />
 }
 
 const DMListUI = ({ dms }: { dms: DMChannelListItem[] }) => {

@@ -53,6 +53,7 @@ const DMRow = ({ dm }: { dm: DMChannelWithUnreadCount }) => {
     const { call } = useContext(FrappeContext) as FrappeConfig
 
     // Pin
+    const { mutate } = useCurrentRavenUser()
     const isPinned = myProfile?.pinned_channels?.map(pin => pin.channel_id).includes(dm.name)
     const onTogglePin = async () => {
         call.post('raven.api.raven_channel.toggle_pinned_channel', {
@@ -61,7 +62,7 @@ const DMRow = ({ dm }: { dm: DMChannelWithUnreadCount }) => {
             toast.success(`${user?.full_name ?? dm.name} ${isPinned ? 'removed from favorites' : 'added to favorites'}`)
             if (res.message) {
                 // Note: useCurrentRavenUser mutate isn't imported here; fallback to global mutate of user list
-                globalMutate('raven.api.raven_users.get_current_raven_user')
+                mutate({ message: res.message }, { revalidate: false })
             }
         })
     }
