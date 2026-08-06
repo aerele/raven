@@ -309,3 +309,35 @@ last_seen field + API built for the web version.
   SDK XML version warning
 
 **Deploy:** Requires a mobile rebuild (app.json/gradle changes).
+
+---
+
+## Task F (Mobile) — Mobile Favorites UI (Pinned DMs/Channels)
+
+**Requirement:** "Unable to PIN the individual users" (Mobile implementation).
+**Status:** Complete & tested on device.
+
+### What changed
+The mobile app now features a "Favourites" section at the top of the Home screen. When you long-press a DM or Channel and select "Move to favorites", it instantly jumps to this top section, decluttering your main lists.
+
+### Why was this missing before?
+The mobile app actually had the `PinnedChannelsList` UI component built, but it was never wired up correctly. It only accepted Channels, and the main lists didn't filter out pinned items, causing duplicates.
+
+### How it works
+- Updated `AllChannelsList` to pass DM data to the Pinned list.
+- Updated `PinnedChannelsList` to filter and render both Channels and DMs.
+- Updated `DMList` and `ChannelsList` to exclude pinned items.
+- Updated `DMRow` pin toggle to update the user profile cache instantly, so the UI snaps the item to the top without needing a manual reload.
+
+### How to test
+1. Open Home tab on mobile.
+2. Long-press a read DM -> "Move to favorites".
+3. It instantly jumps to the "Favourites" accordion at the top.
+
+### Technical details
+**Branch:** feat/mobile-favorites-ui
+**Files changed:**
+- apps/mobile/components/features/channels/ChannelList/AllChannelsList.tsx
+- apps/mobile/components/features/channels/PinnedChannelList/PinnedChannelsList.tsx
+- apps/mobile/components/features/channels/DMList/DMList.tsx
+- apps/mobile/components/features/channels/DMList/DMRow.tsx

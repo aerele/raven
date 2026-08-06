@@ -26,7 +26,7 @@ const AllChannelsList = ({ workspace }: { workspace: string }) => {
     return (
         <View className="flex-1">
             {unread_count && <UnreadChannelsList unreadChannels={unreadChannels} unreadDMs={unreadDMs} />}
-            <PinnedChannelsList channels={readChannels} />
+            <PinnedChannelsList channels={readChannels} dms={readDMs} />
             <ChannelsList channels={readChannels} />
             <DMList dms={readDMs} />
         </View>
