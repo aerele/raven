@@ -1,7 +1,7 @@
 import { LegendListRef } from '@legendapp/list'
 import { Message } from '@raven/types/common/Message'
 import { useFrappeDocumentEventListener, useFrappeEventListener, useFrappeGetCall, useFrappePostCall } from 'frappe-react-sdk'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import advancedFormat from 'dayjs/plugin/advancedFormat'
@@ -40,6 +40,8 @@ export interface HeaderBlock {
 export type MessageDateBlock = Message | DateBlock | HeaderBlock
 
 const useChatStream = (channelID: string, listRef?: React.RefObject<LegendListRef>, isThread: boolean = false, pinnedMessagesString?: string) => {
+
+    const [peerLastVisit, setPeerLastVisit] = useState<string | null>(null)
 
     const siteInformation = useSiteContext()
 
@@ -119,6 +121,18 @@ const useChatStream = (channelID: string, listRef?: React.RefObject<LegendListRe
             if (!data.message.has_new_messages) {
                 latestMessagesLoaded.current = true
             }
+        }
+    })
+
+    // Reset peerLastVisit when the channel changes (eg: switching from DM to Group)
+    useEffect(() => {
+        setPeerLastVisit(null)
+    }, [channelID])
+
+    // Update peerLastVisit when we get new data from the backend
+    useEffect(() => {
+        if (data?.message?.peer_last_visit) {
+            setPeerLastVisit(data.message.peer_last_visit)
         }
     })
 
@@ -278,6 +292,13 @@ const useChatStream = (channelID: string, listRef?: React.RefObject<LegendListRe
             revalidate: false
         })
 
+    })
+
+    // Listen for read receipts (when the peer reads the messages)
+    useFrappeEventListener('raven:unread_channel_count_updated', (event) => {
+        if (event.last_visit) {
+            setPeerLastVisit(event.last_visit)
+        }
     })
 
     const trackVisit = useTrackChannelVisit(channelID, isThread)
@@ -488,7 +509,8 @@ const useChatStream = (channelID: string, listRef?: React.RefObject<LegendListRe
         error,
         mutate,
         loadOlderMessages,
-        loadNewerMessages
+        loadNewerMessages,
+        peerLastVisit
     }
 
 

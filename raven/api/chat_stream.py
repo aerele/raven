@@ -80,10 +80,18 @@ def get_messages(channel_id: str, limit: int = 20, base_message: str | None = No
 			has_old_messages = True
 
 	track_channel_visit(channel_id=channel_id, commit=True)
+
+	# Fetch peer's last_visit for DM read receipts
+	peer_last_visit = None
+	is_direct_message = frappe.get_cached_value("Raven Channel", channel_id, "is_direct_message")
+	if is_direct_message:
+		peer_last_visit = frappe.db.get_value("Raven Channel Member", {"channel_id": channel_id, "user_id": ["!=", frappe.session.user]}, "last_visit")
+
 	return {
 		"messages": messages,
 		"has_old_messages": has_old_messages,
 		"has_new_messages": False,
+		"peer_last_visit": peer_last_visit
 	}
 
 

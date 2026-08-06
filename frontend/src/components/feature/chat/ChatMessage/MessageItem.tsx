@@ -34,7 +34,9 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/components/layout/AlertBanner/ErrorBanner'
 import { Stack } from '@/components/layout/Stack'
-import { BiChat } from 'react-icons/bi'
+import { BiChat, BiCheckDouble, BiCheck } from 'react-icons/bi'
+import { UserContext } from '@/utils/auth/UserProvider'
+import dayjs from 'dayjs'
 
 interface MessageBlockProps {
     message: Message,
@@ -48,11 +50,13 @@ interface MessageBlockProps {
     setReactionMessage: (message: Message) => void,
     showThreadButton?: boolean,
     isChannelReadOnly?: boolean,
+    peerLastVisit?: string | null
 }
 
-export const MessageItem = ({ message, setDeleteMessage, isHighlighted, onReplyMessageClick, setEditMessage, replyToMessage, forwardMessage, onAttachDocument, setReactionMessage, showThreadButton = true, isChannelReadOnly = false }: MessageBlockProps) => {
+export const MessageItem = ({ message, setDeleteMessage, isHighlighted, onReplyMessageClick, setEditMessage, replyToMessage, forwardMessage, onAttachDocument, setReactionMessage, showThreadButton = true, isChannelReadOnly = false, peerLastVisit }: MessageBlockProps) => {
 
     const { name, owner: userID, is_bot_message, bot, creation: timestamp, message_reactions, is_continuation, linked_message, replied_message_details } = message
+    const { currentUser } = useContext(UserContext)
 
     const { user, isActive } = useGetUserDetails(is_bot_message && bot ? bot : userID)
 
@@ -223,6 +227,14 @@ export const MessageItem = ({ message, setDeleteMessage, isHighlighted, onReplyM
                                         <DoctypeLinkRenderer doctype={message.link_doctype} docname={message.link_document} />
                                     </Box>}
                                     {message.is_edited === 1 && <Text size='1' className='text-gray-10'>(edited)</Text>}
+                                    {peerLastVisit && message.owner === currentUser && (
+                                        message.creation <= peerLastVisit ? (
+                                            <BiCheckDouble size='14' className='text-blue-500' title="Read" />
+                                        ) : (
+                                            <BiCheck size='14' className='text-gray-10' title="Sent" />
+                                        )
+                                    )}
+                                    
                                     {message_reactions?.length &&
                                         <MessageReactions
                                             message={message}
