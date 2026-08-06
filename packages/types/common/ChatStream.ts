@@ -6,6 +6,7 @@ export interface GetMessagesResponse {
         messages: Message[],
         has_old_messages: boolean
         has_new_messages: boolean
+        peer_last_visit?: string | null
     }
 }
 

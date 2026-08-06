@@ -30,7 +30,7 @@ const ChatStream = ({ channelID, isThread = false, scrollRef, onMomentumScrollEn
      */
     const doubleTapMessageEmoji = useAtomValue(doubleTapMessageEmojiAtom)
 
-    const { data, isLoading, error, loadOlderMessages, loadNewerMessages } = useChatStream(channelID, scrollRef, isThread, pinnedMessagesString)
+    const { data, isLoading, error, loadOlderMessages, loadNewerMessages, peerLastVisit } = useChatStream(channelID, scrollRef, isThread, pinnedMessagesString)
 
     if (isLoading) {
         return <ChatStreamSkeletonLoader />
@@ -56,7 +56,7 @@ const ChatStream = ({ channelID, isThread = false, scrollRef, onMomentumScrollEn
             maintainScrollAtEnd
             maintainScrollAtEndThreshold={0.1}
             getEstimatedItemSize={getEstimatedItemSize}
-            renderItem={MessageContentRenderer}
+            renderItem={(props) => <MessageContentRenderer {...props} peerLastVisit={peerLastVisit} />}
             recycleItems={false}
             contentContainerStyle={{
                 paddingBottom: 32
@@ -165,7 +165,7 @@ const messageKeyExtractor = (item: MessageDateBlock) => {
     return `${item.name}-${item.modified}`
 }
 
-const MessageContentRenderer = ({ item }: { item: MessageDateBlock }) => {
+const MessageContentRenderer = ({ item, peerLastVisit }: { item: MessageDateBlock, peerLastVisit?: string | null }) => {
 
     if (item.message_type === 'date') {
         return <DateSeparator item={item} />
@@ -179,7 +179,7 @@ const MessageContentRenderer = ({ item }: { item: MessageDateBlock }) => {
         return <ChannelHistoryFirstMessage channelID={item.name} isThread={item.isOpenInThread} />
     }
 
-    return <MessageItem message={item} />
+    return <MessageItem message={item} peerLastVisit={peerLastVisit} />
 }
 
 export default ChatStream

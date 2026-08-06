@@ -25,11 +25,19 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 import ViewThreadButton from './MessageItemElements/ViewThreadButton';
 import { useColorScheme } from '@hooks/useColorScheme';
+import useCurrentRavenUser from '@raven/lib/hooks/useCurrentRavenUser'
+import CheckIcon from '@assets/icons/CheckIcon.svg'
+import CheckFilledIcon from '@assets/icons/CheckFilledIcon.svg'
+
 type Props = {
     message: FileMessage | PollMessage | TextMessage | ImageMessage
+    peerLastVisit?: string | null
 }
 
-const MessageItem = memo(({ message }: Props) => {
+const MessageItem = memo(({ message, peerLastVisit }: Props) => {
+
+    const { myProfile } = useCurrentRavenUser()
+    const currentUser = myProfile?.name
 
     const { colors, isDarkColorScheme } = useColorScheme()
 
@@ -118,6 +126,19 @@ const MessageItem = memo(({ message }: Props) => {
                             userFullName={userFullName}
                             timestamp={message.formattedTime || ''}
                         />
+                        {/* DM Read Receipts Logic */}
+                        {peerLastVisit && message.owner === currentUser && (
+                            message.creation <= peerLastVisit ? (
+                                <View className='flex-row items-center gap-0.5 mt-1'>
+                                    <CheckFilledIcon width={12} height={12} fill={'#3b82f6'} />
+                                    <CheckFilledIcon width={12} height={12} fill={'#3b82f6'} style={{ marginLeft: -6 }} />
+                                </View>
+                            ) : (
+                                <View className="mt-1">
+                                    <CheckIcon width={12} height={12} fill={'gray'} />
+                                </View>
+                            )
+                        )}
                         <View className='flex-1 w-full gap-1'>
                             {message.is_forwarded === 1 &&
                                 <View className='flex-row items-center gap-1'>
