@@ -1,5 +1,5 @@
 import { useCurrentEditor } from '@tiptap/react'
-import { BiAt, BiHash, BiSmile, BiPaperclip, BiSolidSend, BiChevronDown, BiBellOff } from 'react-icons/bi'
+import { BiAt, BiHash, BiSmile, BiPaperclip, BiSolidSend, BiChevronDown, BiBellOff, BiMicrophone, BiStopCircle } from 'react-icons/bi'
 import { DEFAULT_BUTTON_STYLE, ICON_PROPS } from './ToolPanel'
 import { ToolbarFileProps } from './Tiptap'
 import { Dialog, DropdownMenu, Flex, FlexProps, IconButton, Inset, Popover, Separator } from '@radix-ui/themes'
@@ -14,7 +14,6 @@ import AISavedPromptsButton from './AISavedPromptsButton'
 import DocumentLinkButton from './DocumentLinkButton'
 import { HStack } from '@/components/layout/Stack'
 import clsx from 'clsx'
-
 
 const EmojiPicker = lazy(() => import('@/components/common/EmojiPicker/EmojiPicker'))
 const CreatePollContent = lazy(() => import('@/components/feature/polls/CreatePoll'))
@@ -56,6 +55,7 @@ export const RightToolbarButtons = ({ fileProps, channelID, isEdit, ...sendProps
                 <EmojiPickerButton />
                 <GIFPickerButton />
                 {fileProps && <FilePickerButton fileProps={fileProps} />}
+                {fileProps && fileProps.startRecording && <VoiceRecorderButton startRecording={fileProps.startRecording} />}
             </Flex>
             <Separator orientation='vertical' />
             <SendButton {...sendProps} />
@@ -317,4 +317,15 @@ const CreatePollButton = ({ channelID }: { channelID: string }) => {
             </Suspense>
         </Dialog.Content>
     </Dialog.Root>
+}
+
+const VoiceRecorderButton = ({ startRecording }: { startRecording: () => void }) => {
+    return (
+        <IconButton
+            onClick={startRecording}
+            aria-label="Record voice note"
+        >
+            <BiMicrophone {...ICON_PROPS} />
+        </IconButton>
+    )
 }

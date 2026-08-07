@@ -10,7 +10,7 @@ import { FileListItem } from "../../file-upload/FileListItem"
 import { useSendMessage } from "../ChatInput/useSendMessage"
 import { Flex, Box, IconButton, Checkbox, Text } from "@radix-ui/themes"
 import { ReplyMessageBox } from "../ChatMessage/ReplyMessageBox/ReplyMessageBox"
-import { BiX } from "react-icons/bi"
+import { BiX, BiCircle, BiTrash, BiMicrophone } from "react-icons/bi"
 import ChatStream from "./ChatStream"
 import Tiptap from "../ChatInput/Tiptap"
 import useFetchChannelMembers, { Member } from "@/hooks/fetchers/useFetchChannelMembers"
@@ -27,6 +27,8 @@ import { useIsMobile } from "@/hooks/useMediaQuery"
 import { getFileType } from "@/utils/layout/FileExtIcon"
 import { getFileExtension } from "@/utils/operations"
 import { useIsSiteInReadOnlyMode } from "@/hooks/useIsSiteInReadOnlyMode"
+import { useVoiceRecorder } from "../ChatInput/useVoiceRecorder"
+
 
 const COOL_PLACEHOLDERS = [
     "Delivering messages atop dragons 🐉 is available on a chargeable basis.",
@@ -153,6 +155,8 @@ export const ChatBoxBody = ({ channelData }: ChatBoxBodyProps) => {
 
     const { fileInputRef, files, setFiles, removeFile, uploadFiles, addFile, fileUploadProgress, compressImages, setCompressImages } = useFileUpload(channelData.name)
 
+    const { isRecording, duration, startRecording, stopRecording, cancelRecording } = useVoiceRecorder(addFile)
+
     const { sendMessage, loading } = useSendMessage(channelData.name, uploadFiles, onMessageSendCompleted, selectedMessage)
 
     const PreviousMessagePreview = ({ selectedMessage }: { selectedMessage: any }) => {
@@ -253,7 +257,8 @@ export const ChatBoxBody = ({ channelData }: ChatBoxBodyProps) => {
                                 channelID={channelData.name}
                                 fileProps={{
                                     fileInputRef,
-                                    addFile
+                                    addFile,
+                                    startRecording
                                 }}
                                 ref={tiptapRef}
                                 onUpArrow={onUpArrowPressed}
@@ -265,13 +270,37 @@ export const ChatBoxBody = ({ channelData }: ChatBoxBodyProps) => {
                                 sessionStorageKey={`tiptap-${channelData.name}`}
                                 onMessageSend={sendMessage}
                                 messageSending={loading}
-                                slotBefore={<Flex direction='column' justify='center' hidden={!selectedMessage && !files.length}>
-                                    {selectedMessage && <PreviousMessagePreview selectedMessage={selectedMessage} />}
-                                    {files && files.length > 0 && <Flex gap='2' width='100%' align='stretch' px='2' p='2' wrap='wrap'>
-                                        {files.map((f: CustomFile) => <Box className="grow-0" key={f.fileID}><FileListItem file={f} uploadProgress={fileUploadProgress} removeFile={() => removeFile(f.fileID)} /></Box>)}
-                                    </Flex>}
-                                    {files.length !== 0 && files.some((f: CustomFile) => isImageFile(f)) && <CompressImageCheckbox compressImages={compressImages} setCompressImages={setCompressImages} />}
-                                </Flex>}
+                                slotBefore={
+                                    <Flex direction='column' justify='center'>
+                                        {/* Voice Recorder Slim Bar */}
+                                        {isRecording && (
+                                            <Flex justify="between" align="center" p="2" className="bg-gray-2 dark:bg-gray-3 animate-fadein rounded-md m-2">
+                                                <Flex align="center" gap="2">
+                                                    <BiCircle className="text-red-500 animate-pulse" />
+                                                    <Text size="2" color="red" weight="bold">
+                                                        {Math.floor(duration / 60)}:{(duration % 60).toString().padStart(2, '0')}
+                                                    </Text>
+                                                    <Text size="2" color="gray">Recording...</Text>
+                                                </Flex>
+                                                <Flex gap="2">
+                                                    <IconButton variant="soft" color="red" onClick={cancelRecording} aria-label="Cancel recording">
+                                                        <BiTrash />
+                                                    </IconButton>
+                                                    <IconButton variant="classic" color="green" onClick={stopRecording} aria-label="Send voice note">
+                                                        <BiMicrophone />
+                                                    </IconButton>
+                                                </Flex>
+                                            </Flex>
+                                        )}
+                                        <Flex direction='column' justify='center' hidden={!isRecording && !selectedMessage && !files.length}>
+                                            {selectedMessage && <PreviousMessagePreview selectedMessage={selectedMessage} />}
+                                            {files && files.length > 0 && <Flex gap='2' width='100%' align='stretch' px='2' p='2' wrap='wrap'>
+                                                {files.map((f: CustomFile) => <Box className="grow-0" key={f.fileID}><FileListItem file={f} uploadProgress={fileUploadProgress} removeFile={() => removeFile(f.fileID)} /></Box>)}
+                                            </Flex>}
+                                            {files.length !== 0 && files.some((f: CustomFile) => isImageFile(f)) && <CompressImageCheckbox compressImages={compressImages} setCompressImages={setCompressImages} />}
+                                        </Flex>
+                                    </Flex>
+                                }
                             />
                         }
                     </Stack>
