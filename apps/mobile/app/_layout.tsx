@@ -26,6 +26,8 @@ import { useColorScheme } from 'nativewind';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { Appearance } from 'react-native';
+import { useShareIntent } from '../hooks/useShareIntent';
+
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -61,6 +63,20 @@ export default function RootLayout() {
     const { colorScheme, setColorScheme } = useColorScheme();
     const isDarkColorScheme = colorScheme === 'dark';
     const [theme] = useAtom(themeAtom);
+    const [sharedFile, setSharedFile] = useState<any>(null);
+
+    // 1. Catch the file
+    useShareIntent((fileUri, mimeType) => {
+        console.log("Caught shared file:", fileUri);
+        // We'll format it as a CustomFile so it matches Raven's upload format
+        setSharedFile({
+            uri: fileUri,
+            name: `shared-image-${Date.now()}.jpg`,
+            type: mimeType,
+            size: 0,
+            fileID: `shared-${Date.now()}`
+        });
+    });
 
     // Set system UI background color early to prevent flash
     useEffect(() => {

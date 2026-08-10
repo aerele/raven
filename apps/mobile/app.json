@@ -39,6 +39,28 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
+      "intentFilters": [
+        {
+          "action": "SEND",
+          "category": "DEFAULT",
+          "data" : {
+            "mimeType": "image/*"
+          }        },
+        {
+          "action": "SEND",
+          "category": "DEFAULT",
+          "data": {
+            "mimeType": "video/*"
+          }
+        },
+        {
+          "action": "SEND_MULTIPLE",
+          "category": "DEFAULT",
+          "data": {
+            "mimeType": "image/*"
+          }
+        }
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#000000"
