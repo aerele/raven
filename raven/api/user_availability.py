@@ -36,6 +36,8 @@ def refresh_user_active_state(deactivate: str | bool = False) -> str:
 		deactivate = True if deactivate.lower() == "true" else False
 	if deactivate:
 		set_user_inactive()
+		# Also update last_seen when heartbeat detects inactivity
+		frappe.db.set_value("Raven User", {"user": frappe.session.user}, "last_seen", frappe.utils.now(), update_modified=False)
 	else:
 		set_user_active()
 
